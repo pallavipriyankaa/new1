@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Todo App with API + LocalStorage</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      margin: 20px;
+    }
+
+    .todo {
+      background: #f2f2f2;
+      padding: 10px;
+      margin: 8px 0;
+      border-radius: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .completed {
+      text-decoration: line-through;
+      color: green;
+    }
+
+    button {
+      padding: 5px 10px;
+      cursor: pointer;
+      margin-left: 5px;
+    }
+
+    .delete-btn {
+      background: red;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+
+    .toggle-btn {
+      background: #008cff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>Todo Application (API + LocalStorage)</h2>
+  <button onclick="initializeTodos()">Load Todos</button>
+
+  <h3>Todo List</h3>
+  <div id="todoContainer"></div>
+
+  <script>
+    const API_URL = "https://jsonplaceholder.typicode.com/todos";
+    const STORAGE_KEY = "todos";
+
+    // ----------------------------
+    // 1️⃣ Fetch from API and store first 20
+    // ----------------------------
+    async function initializeTodos() {
+      const response = await fetch(API_URL);
+      const todos = await response.json();
+
+      const firstTwenty = todos.slice(0, 20);
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(firstTwenty));
+      renderTodos();
+    }
+
+    // ----------------------------
+    // 2️⃣ Get Todos from storage
+    // ----------------------------
+    function getStoredTodos() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    }
+
+    // ----------------------------
+    // 3️⃣ Save Todos to storage
+    // ----------------------------
+    function saveTodos(todos) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+    }
+
+    // ----------------------------
+    // 4️⃣ Render Todos on UI
+    // ----------------------------
+    function renderTodos() {
+      const container = document.getElementById("todoContainer");
+      const todos = getStoredTodos();
+
+      container.innerHTML = "";
+
+      if (todos.length === 0) {
+        container.innerHTML = "<p>No Todos Available</p>";
+        return;
+      }
+
+      todos.forEach(todo => {
+        const div = document.createElement("div");
+        div.className = "todo";
+
+        const title = document.createElement("span");
+        title.textContent = todo.title;
+
+        if (todo.completed) {
+          title.classList.add("completed");
+        }
+
+        const btnGroup = document.createElement("div");
+
+        // Toggle complete status
+        const toggleBtn = document.createElement("button");
+        toggleBtn.textContent = todo.completed ? "Undo" : "Done";
+        toggleBtn.className = "toggle-btn";
+        toggleBtn.onclick = () => toggleComplete(todo.id);
+
+        // Delete button
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "Delete";
+        deleteBtn.className = "delete-btn";
+        deleteBtn.onclick = () => deleteTodo(todo.id);
+
+        btnGroup.appendChild(toggleBtn);
+        btnGroup.appendChild(deleteBtn);
+
+        div.appendChild(title);
+        div.appendChild(btnGroup);
+
+        container.appendChild(div);
+      });
+    }
+
+    // ----------------------------
+    // 5️⃣ Delete Todo
+    // ----------------------------
+    function deleteTodo(id) {
+      let todos = getStoredTodos();
+      todos = todos.filter(todo => todo.id !== id);
+      saveTodos(todos);
+      renderTodos();
+    }
+
+    // ----------------------------
+    // 6️⃣ Toggle Completed Status
+    // ----------------------------
+    function toggleComplete(id) {
+      let todos = getStoredTodos();
+      todos = todos.map(todo => {
+        if (todo.id === id) {
+          todo.completed = !todo.completed;
+        }
+        return todo;
+      });
+      saveTodos(todos);
+      renderTodos();
+    }
+
+    // Load existing todos on page load
+    window.onload = renderTodos;
+
+  </script>
+
+</body>
+</html>
